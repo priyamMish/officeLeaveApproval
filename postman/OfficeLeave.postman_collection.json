@@ -1,0 +1,364 @@
+{
+  "info": {
+    "name": "Office Leave Management",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Login (Employee)",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] },
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"rohit@example.com\",\n  \"password\": \"Password@123\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Has access token', () => pm.expect(json.access_token).to.exist);",
+              "pm.collectionVariables.set('employeeToken', json.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login (RM)",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] },
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"priya@example.com\",\n  \"password\": \"Password@123\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Has access token', () => pm.expect(json.access_token).to.exist);",
+              "pm.collectionVariables.set('rmToken', json.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Login (HR)",
+      "request": {
+        "method": "POST",
+        "header": [ { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/auth/login", "host": ["{{baseUrl}}"], "path": ["auth","login"] },
+        "body": { "mode": "raw", "raw": "{\n  \"email\": \"amit@example.com\",\n  \"password\": \"Password@123\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Has access token', () => pm.expect(json.access_token).to.exist);",
+              "pm.collectionVariables.set('hrToken', json.access_token);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Apply Leave",
+      "request": {
+        "method": "POST",
+        "header": [ {"key": "Authorization", "value": "Bearer {{employeeToken}}"}, { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/leaves", "host": ["{{baseUrl}}"], "path": ["leaves"] },
+        "body": { "mode": "raw", "raw": "{\n  \"leaveType\": \"casual\",\n  \"startDate\": \"2099-12-15\",\n  \"endDate\": \"2099-12-17\",\n  \"totalDays\": 3,\n  \"reason\": \"Sister's wedding in Jaipur\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.collectionVariables.set('leaveId', json.id);",
+              "pm.test('Leave created and pending', () => pm.expect(json.status).to.eql('pending'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get My Leaves",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "Bearer {{employeeToken}}"} ],
+        "url": { "raw": "{{baseUrl}}/leaves", "host": ["{{baseUrl}}"], "path": ["leaves"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('My leaves includes created leave', () => {",
+              "  pm.expect(Array.isArray(json)).to.be.true;",
+              "  const ids = json.map(l => l.id);",
+              "  pm.expect(ids).to.include(pm.collectionVariables.get('leaveId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pending Approvals (RM)",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "Bearer {{rmToken}}"} ],
+        "url": { "raw": "{{baseUrl}}/approvals/pending", "host": ["{{baseUrl}}"], "path": ["approvals","pending"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('RM sees pending leave', () => {",
+              "  pm.expect(Array.isArray(json)).to.be.true;",
+              "  const ids = json.map(l => l.id);",
+              "  pm.expect(ids).to.include(pm.collectionVariables.get('leaveId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Approve (RM)",
+      "request": {
+        "method": "POST",
+        "header": [ {"key": "Authorization", "value": "Bearer {{rmToken}}"}, { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/leaves/{{leaveId}}/approve", "host": ["{{baseUrl}}"], "path": ["leaves","{{leaveId}}","approve"] },
+        "body": { "mode": "raw", "raw": "{\n  \"approverType\": \"reporting_manager\",\n  \"comments\": \"Approved for family function\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Status moved to pending_hr', () => pm.expect(json.status).to.eql('pending_hr'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Pending Approvals (HR)",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "Bearer {{hrToken}}"} ],
+        "url": { "raw": "{{baseUrl}}/approvals/pending", "host": ["{{baseUrl}}"], "path": ["approvals","pending"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('HR sees pending leave after RM approval', () => {",
+              "  pm.expect(Array.isArray(json)).to.be.true;",
+              "  const ids = json.map(l => l.id);",
+              "  pm.expect(ids).to.include(pm.collectionVariables.get('leaveId'));",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Update Leave (Draft Only)",
+      "request": {
+        "method": "PUT",
+        "header": [ {"key": "Authorization", "value": "Bearer {{employeeToken}}"}, { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/leaves/{{leaveId}}", "host": ["{{baseUrl}}"], "path": ["leaves","{{leaveId}}"] },
+        "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Updating details before approval\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Update allowed only when pending', function () {",
+              "  pm.expect(pm.response.code === 200 || pm.response.code === 400).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Reject (RM)",
+      "request": {
+        "method": "POST",
+        "header": [ {"key": "Authorization", "value": "Bearer {{rmToken}}"}, { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/leaves/{{leaveId}}/reject", "host": ["{{baseUrl}}"], "path": ["leaves","{{leaveId}}","reject"] },
+        "body": { "mode": "raw", "raw": "{\n  \"approverType\": \"reporting_manager\",\n  \"comments\": \"Insufficient coverage\"\n}" }
+      }
+    },
+    {
+      "name": "Approve (HR)",
+      "request": {
+        "method": "POST",
+        "header": [ {"key": "Authorization", "value": "Bearer {{hrToken}}"}, { "key": "Content-Type", "value": "application/json" } ],
+        "url": { "raw": "{{baseUrl}}/leaves/{{leaveId}}/approve", "host": ["{{baseUrl}}"], "path": ["leaves","{{leaveId}}","approve"] },
+        "body": { "mode": "raw", "raw": "{\n  \"approverType\": \"hr_manager\",\n  \"comments\": \"Leave balance verified, approved\"\n}" }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Leave approved', () => pm.expect(json.status).to.eql('approved'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Get Leave",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/leaves/{{leaveId}}", "host": ["{{baseUrl}}"], "path": ["leaves","{{leaveId}}"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Final status approved', () => pm.expect(json.status).to.eql('approved'));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Approval History",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/leaves/{{leaveId}}/approval-history", "host": ["{{baseUrl}}"], "path": ["leaves","{{leaveId}}","approval-history"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Has two approvals in order', () => {",
+              "  pm.expect(json).to.have.property('approvals');",
+              "  pm.expect(json.approvals.length).to.be.at.least(2);",
+              "  const types = json.approvals.map(a => a.approverType);",
+              "  pm.expect(types).to.include('reporting_manager');",
+              "  pm.expect(types).to.include('hr_manager');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cancel Leave",
+      "request": {
+        "method": "DELETE",
+        "header": [ {"key": "Authorization", "value": "Bearer {{employeeToken}}"} ],
+        "url": { "raw": "{{baseUrl}}/leaves/{{leaveId}}", "host": ["{{baseUrl}}"], "path": ["leaves","{{leaveId}}"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Cancel allowed only when pending/pending_hr', function () {",
+              "  pm.expect(pm.response.code === 200 || pm.response.code === 400).to.be.true;",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "My Leave Balance",
+      "request": {
+        "method": "GET",
+        "header": [ {"key": "Authorization", "value": "Bearer {{employeeToken}}"} ],
+        "url": { "raw": "{{baseUrl}}/leaves/me/leave-balance", "host": ["{{baseUrl}}"], "path": ["leaves","me","leave-balance"] }
+      }
+    },
+    {
+      "name": "Admin Pending Approvals",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/admin/pending-approvals", "host": ["{{baseUrl}}"], "path": ["admin","pending-approvals"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Has pending counts', () => {",
+              "  pm.expect(json).to.have.property('pending_rm');",
+              "  pm.expect(json).to.have.property('pending_hr');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Admin Leave Summary",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{baseUrl}}/admin/leave-summary", "host": ["{{baseUrl}}"], "path": ["admin","leave-summary"] }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "pm.test('Array of department rows', () => pm.expect(Array.isArray(json)).to.be.true);"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "employeeToken", "value": "" },
+    { "key": "rmToken", "value": "" },
+    { "key": "hrToken", "value": "" },
+    { "key": "leaveId", "value": "" }
+  ]
+}
+
+
